@@ -118,3 +118,15 @@ Route::middleware('auth')->group(function (): void {
         );
     })->name('visite-mediche.file');
 });
+
+Route::middleware(['auth', 'can:manage-training'])->prefix('formazione')
+    ->name('formazione.')->controller(\App\Http\Controllers\TrainingController::class)
+    ->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/corsi', 'create')->name('create');
+        Route::get('/corsi/{course}', 'show')->name('show');
+        Route::post('/corsi/{course}/import', 'prepare')->name('prepare');
+        Route::get('/corsi/{course}/import/{batch}', 'review')->whereUuid('batch')->name('review');
+        Route::get('/corsi/{course}/import/{batch}/{source}', 'preview')->whereUuid('batch')->whereNumber('source')->name('preview');
+        Route::post('/corsi/{course}/import/{batch}', 'confirm')->whereUuid('batch')->name('confirm');
+    });

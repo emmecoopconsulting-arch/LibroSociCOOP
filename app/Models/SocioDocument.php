@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'socio_id',
+    'training_course_id',
     'socio_medical_visit_id',
     'payroll_distribution_id',
     'mass_communication_id',
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class SocioDocument extends Model
 {
     public const TIPI = [
+        'attestato_corso' => 'Attestato di formazione',
         'cie' => 'CIE',
         'carta_identita' => 'Carta identita',
         'codice_fiscale' => 'Codice fiscale',
