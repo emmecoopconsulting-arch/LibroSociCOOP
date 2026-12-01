@@ -37,6 +37,11 @@ class AdminPanelProvider extends PanelProvider
                 'primary' => Color::Amber,
             ])
             ->navigationItems([
+                NavigationItem::make('Corsi e attestati')
+                    ->icon('heroicon-o-academic-cap')
+                    ->url(fn (): string => route('formazione.index'))
+                    ->visible(fn (): bool => auth()->user()?->can('manage-training') ?? false)
+                    ->sort(31),
                 NavigationItem::make('Soci')
                     ->icon('heroicon-o-users')
                     ->url(fn (): string => SocioResource::getUrl())

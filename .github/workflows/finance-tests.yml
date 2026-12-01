@@ -12,6 +12,10 @@ on:
       - 'database/migrations/**'
       - 'tests/Feature/*Socio*'
       - 'tests/Feature/RecessoCapitalTest.php'
+      - 'app/Services/TrainingCertificateImport.php'
+      - 'app/Http/Controllers/TrainingController.php'
+      - 'resources/views/training/**'
+      - 'tests/Feature/TrainingCertificateImportTest.php'
       - 'composer.*'
       - 'phpunit.xml'
       - '.github/workflows/finance-tests.yml'
@@ -38,3 +42,5 @@ jobs:
           php artisan key:generate
       - name: Test recesso, cleanup and existing member workflows
         run: php artisan test --filter='RecessoCapitalTest|LibroSociTest|SocioExcelImportServiceTest'
+      - name: Test course certificate imports
+        run: php artisan test --filter=TrainingCertificateImportTest
