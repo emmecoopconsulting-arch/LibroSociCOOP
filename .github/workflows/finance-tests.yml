@@ -40,7 +40,7 @@ jobs:
         run: |
           cp .env.example .env
           php artisan key:generate
-      - name: Test recesso, cleanup and existing member workflows
-        run: php artisan test --filter='RecessoCapitalTest|LibroSociTest|SocioExcelImportServiceTest'
       - name: Test course certificate imports
         run: php artisan test --filter=TrainingCertificateImportTest
+      - name: Test recesso, cleanup and existing member workflows
+        run: php artisan test --filter='RecessoCapitalTest|LibroSociTest|SocioExcelImportServiceTest'
