@@ -15,5 +15,11 @@
 @forelse($courses as $course)
 <tr><td><a href="{{ route('formazione.show', $course) }}">{{ $course->title }}</a></td><td>{{ $course->held_on->format('d/m/Y') }}</td><td>{{ $course->provider }}</td><td>{{ $course->documents_count }}</td></tr>
 @empty<tr><td colspan="4">Nessun corso registrato.</td></tr>@endforelse
-</tbody></table></div>{{ $courses->links('pagination::simple-default') }}</section>
+</tbody></table></div>@if($courses->hasPages())
+<nav aria-label="Pagine corsi">
+@if($courses->previousPageUrl())<a href="{{ $courses->previousPageUrl() }}">Precedente</a>@endif
+<span>Pagina {{ $courses->currentPage() }} di {{ $courses->lastPage() }}</span>
+@if($courses->nextPageUrl())<a href="{{ $courses->nextPageUrl() }}">Successiva</a>@endif
+</nav>
+@endif</section>
 @endsection
