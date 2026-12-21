@@ -77,6 +77,36 @@ class PayrollDistributionTest extends TestCase
         $this->assertSame(1, $result->setSourceFile($destination));
     }
 
+    public function test_compressed_payroll_pdf_preserves_original_and_extracts_requested_page(): void
+    {
+        Storage::fake('local');
+        $disk = Storage::disk('local');
+        $source = $disk->path('compressed.pdf');
+        $destination = $disk->path('page.pdf');
+        $pdf = new Fpdi;
+        $pdf->AddPage('P');
+        $pdf->AddPage('L');
+        $pdf->Output('F', $disk->path('input.pdf'));
+        (new \Symfony\Component\Process\Process([
+            'qpdf', '--object-streams=generate', $disk->path('input.pdf'), $source,
+        ]))->mustRun();
+
+        $original = file_get_contents($source);
+        $service = app(LocalPayrollOcrService::class);
+        $temporary = $service->withReadablePdf($source, function (string $path, int $count) use ($source) {
+            $this->assertNotSame($source, $path);
+            $this->assertSame(2, $count);
+
+            return $path;
+        });
+        $this->assertFileDoesNotExist($temporary);
+        $service->extractPages($source, [2], $destination);
+        $this->assertSame($original, file_get_contents($source));
+        $result = new Fpdi;
+        $this->assertSame(1, $result->setSourceFile($destination));
+        $this->assertSame('L', $result->getTemplateSize($result->importPage(1))['orientation']);
+    }
+
     public function test_delivery_is_blocked_while_a_page_is_unassigned(): void
     {
         $distribution = PayrollDistribution::create([

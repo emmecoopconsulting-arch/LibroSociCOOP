@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 use setasign\Fpdi\Fpdi;
+use setasign\Fpdi\PdfParser\CrossReference\CrossReferenceException;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
@@ -55,8 +56,59 @@ class LocalPayrollOcrService
             throw new RuntimeException('Poppler (pdftoppm) è necessario per convertire le pagine PDF prima di inviarle a Bedrock.');
         }
 
+        $this->withReadablePdf($source, function (string $path, int $count) use ($distribution, $diagnostics, $provider): void {
+            $this->analyzePages($distribution, $path, $count, $diagnostics, $provider);
+        });
+    }
+
+    /** @template T
+     * @param callable(string, int, Fpdi): T $action
+     * @return T
+     */
+    public function withReadablePdf(string $source, callable $action): mixed
+    {
         $pdf = new Fpdi;
-        $pageCount = $pdf->setSourceFile($source);
+        try {
+            $count = $pdf->setSourceFile($source);
+        } catch (CrossReferenceException $exception) {
+            if ($exception->getCode() !== CrossReferenceException::COMPRESSED_XREF) {
+                throw $exception;
+            }
+
+            $binary = $this->findExecutable('qpdf');
+            if (! $binary) {
+                throw new RuntimeException('Questo PDF richiede qpdf. Aggiornare l’immagine Docker o installare qpdf sul server.');
+            }
+
+            $temporary = tempnam(sys_get_temp_dir(), 'payroll-');
+            if ($temporary === false) {
+                throw new RuntimeException('Impossibile creare la copia temporanea del PDF.');
+            }
+
+            try {
+                $process = new Process([$binary, '--object-streams=disable', $source, $temporary]);
+                $process->setTimeout(120);
+                if ($process->run() !== 0) {
+                    throw new RuntimeException('Conversione PDF non riuscita. Verificare che il documento sia integro e senza password.');
+                }
+
+                $pdf = new Fpdi;
+                $count = $pdf->setSourceFile($temporary);
+
+                return $action($temporary, $count, $pdf);
+            } finally {
+                unset($pdf);
+                if (is_file($temporary)) {
+                    unlink($temporary);
+                }
+            }
+        }
+
+        return $action($source, $count, $pdf);
+    }
+
+    private function analyzePages(PayrollDistribution $distribution, string $source, int $pageCount, array $diagnostics, string $provider): void
+    {
         $distribution->update(['total_pages' => $pageCount, 'status' => 'processing', 'error' => null]);
         $directory = "payroll/{$distribution->id}/pages";
         Storage::disk('local')->makeDirectory($directory);
@@ -91,17 +143,16 @@ class LocalPayrollOcrService
      */
     public function extractPages(string $source, array $pageNumbers, string $destination): void
     {
-        $output = new Fpdi;
-        $output->setSourceFile($source);
+        $this->withReadablePdf($source, function (string $path, int $count, Fpdi $output) use ($pageNumbers, $destination): void {
+            foreach ($pageNumbers as $pageNumber) {
+                $template = $output->importPage($pageNumber);
+                $size = $output->getTemplateSize($template);
+                $output->AddPage($size['orientation'], [$size['width'], $size['height']]);
+                $output->useTemplate($template);
+            }
 
-        foreach ($pageNumbers as $pageNumber) {
-            $template = $output->importPage($pageNumber);
-            $size = $output->getTemplateSize($template);
-            $output->AddPage($size['orientation'], [$size['width'], $size['height']]);
-            $output->useTemplate($template);
-        }
-
-        $output->Output('F', $destination);
+            $output->Output('F', $destination);
+        });
     }
 
     /**

@@ -28,6 +28,17 @@ class PayrollDocumentService
         $assignedGroups = $distribution->pages
             ->whereNotNull('socio_id')
             ->groupBy('socio_id');
+        if ($assignedGroups->isEmpty()) {
+            return $this->syncGroups($distribution, $assignedGroups, $source);
+        }
+
+        return $this->ocrService->withReadablePdf($source, fn (string $path) =>
+            $this->syncGroups($distribution, $assignedGroups, $path)
+        );
+    }
+
+    private function syncGroups(PayrollDistribution $distribution, \Illuminate\Support\Collection $assignedGroups, string $source): array
+    {
         $documents = [];
 
         foreach ($assignedGroups as $socioId => $pages) {

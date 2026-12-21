@@ -60,7 +60,7 @@ italiano e Poppler:
 
 ```bash
 # Debian/Ubuntu
-sudo apt install tesseract-ocr tesseract-ocr-ita poppler-utils
+sudo apt install tesseract-ocr tesseract-ocr-ita poppler-utils qpdf
 
 # macOS con Homebrew
 brew install tesseract tesseract-lang poppler

@@ -4,6 +4,8 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'app/Services/PayrollDocumentService.php'
+      - 'tests/Feature/PayrollDistributionTest.php'
       - 'app/Models/AppSetting.php'
       - 'app/Services/*PayrollOcrService.php'
       - 'app/Filament/Pages/Impostazioni.php'
@@ -12,6 +14,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'app/Services/PayrollDocumentService.php'
+      - 'tests/Feature/PayrollDistributionTest.php'
       - 'app/Models/AppSetting.php'
       - 'app/Services/*PayrollOcrService.php'
       - 'app/Filament/Pages/Impostazioni.php'
@@ -32,6 +36,8 @@ jobs:
           extensions: bcmath, gd, intl, mbstring, pdo_sqlite, zip
           coverage: none
           tools: composer:v2
+      - name: Install qpdf
+        run: sudo apt-get update && sudo apt-get install -y qpdf
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
       - name: Configure test application
@@ -40,3 +46,5 @@ jobs:
           php artisan key:generate
       - name: Test Bedrock OCR request and secret storage
         run: php artisan test --filter=BedrockPayrollOcrTest
+      - name: Test payroll PDF extraction
+        run: php artisan test --filter='test_compressed_payroll_pdf|test_pdf_pages_can_be_extracted'

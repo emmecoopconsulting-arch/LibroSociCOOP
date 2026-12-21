@@ -28,6 +28,7 @@ RUN apt-get update \
         libpng-dev \
         libzip-dev \
         netcat-openbsd \
+        qpdf \
         poppler-utils \
         tesseract-ocr \
         tesseract-ocr-ita \
