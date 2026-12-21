@@ -80,11 +80,12 @@ class LocalPayrollOcrService
                 throw new RuntimeException('Questo PDF richiede qpdf. Aggiornare l’immagine Docker o installare qpdf sul server.');
             }
 
-            $temporary = tempnam(sys_get_temp_dir(), 'payroll-');
-            if ($temporary === false) {
+            $directory = dirname($source).'/.qpdf-'.Str::uuid();
+            if (! mkdir($directory, 0700)) {
                 throw new RuntimeException('Impossibile creare la copia temporanea del PDF.');
             }
 
+            $temporary = $directory.'/converted.pdf';
             try {
                 $process = new Process([$binary, '--object-streams=disable', $source, $temporary]);
                 $process->setTimeout(120);
@@ -111,6 +112,7 @@ class LocalPayrollOcrService
                 if (is_file($temporary)) {
                     unlink($temporary);
                 }
+                rmdir($directory);
             }
         }
 
