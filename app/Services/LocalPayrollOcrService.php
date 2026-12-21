@@ -88,7 +88,17 @@ class LocalPayrollOcrService
             try {
                 $process = new Process([$binary, '--object-streams=disable', $source, $temporary]);
                 $process->setTimeout(120);
-                if ($process->run() !== 0) {
+                $status = $process->run();
+                // qpdf may produce a usable document with warnings. Validate it before import.
+                if ($status === 3) {
+                    $process = new Process([$binary, '--check', $temporary]);
+                    $status = $process->setTimeout(120)->run();
+                }
+                if ($status !== 0 || ! is_file($temporary) || filesize($temporary) === 0) {
+                    if (app()->runningUnitTests()) {
+                        throw new RuntimeException("qpdf ($status): ".$process->getErrorOutput());
+                    }
+
                     throw new RuntimeException('Conversione PDF non riuscita. Verificare che il documento sia integro e senza password.');
                 }
 
